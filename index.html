@@ -1755,6 +1755,7 @@
             <input type="date" id="anggotaTanggalInput" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800" />
           </div>
         </div>
+        <label class="flex items-center gap-2"><input type="checkbox" id="anggotaStopInput" /> <span>Sudah membalas STOP (jangan kirim promo)</span></label>
         <div class="pt-3 flex justify-end gap-2">
           <button type="button" onclick="closeModal('anggotaModal')" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold">Batal</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-bite-600 hover:bg-bite-700 text-white font-semibold">Simpan</button>
@@ -2529,7 +2530,53 @@
       renderAllCharts(s);
     }
 
+    function stopList() {
+      try { return JSON.parse(localStorage.getItem('biteclub_stop') || '[]'); } catch (e) { return []; }
+    }
+    function setStop(hp, on) {
+      const n = bcNormalizePhone(hp); if (!n) return;
+      const l = stopList().filter(x => x !== n); if (on) l.push(n);
+      try { localStorage.setItem('biteclub_stop', JSON.stringify(l)); } catch (e) {}
+    }
+
+    function tawarkanBukti(id, tipe, nominal, tanggal) {
+      const a = (APP_STATE.anggota || []).find(x => x.id === id);
+      const hp = a && bcNormalizePhone(a.noHp); if (!hp) return;
+      const v = { nama: a.nama, tipe: tipe, nominal: formatRupiah(nominal), tanggal: tanggal, saldo: formatRupiah(a.saldoDeposit) };
+      const tpl = (APP_STATE.pengaturan || {}).gatewayPesanTemplate || 'Halo {{nama}}, {{tipe}} sebesar {{nominal}} pada {{tanggal}} telah tercatat. Saldo deposit: {{saldo}}.';
+      const msg = tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => (k in v ? v[k] : m));
+      document.getElementById('buktiWa')?.remove();
+      const box = document.createElement('div');
+      box.id = 'buktiWa';
+      box.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:9999;display:flex;gap:12px;align-items:center;padding:12px 16px;border-radius:12px;background:#065f46;color:#fff;font-size:13px';
+      const link = document.createElement('a');
+      link.href = 'https://wa.me/' + hp + '?text=' + encodeURIComponent(msg);
+      link.target = '_blank'; link.rel = 'noopener'; link.textContent = 'Kirim bukti ke WhatsApp ' + a.nama;
+      link.style.cssText = 'font-weight:700;text-decoration:underline';
+      link.onclick = () => box.remove();
+      const x = document.createElement('button');
+      x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Tutup'); x.onclick = () => box.remove();
+      box.append(link, x); document.body.appendChild(box);
+    }
+
+    function hitungGrafik() {
+      const trx = APP_STATE.transaksi || [], ang = APP_STATE.anggota || [];
+      const bln = d => String(d || '').slice(0, 7);
+      const months = [...new Set(trx.map(t => bln(t.tanggal)).concat(ang.map(a => bln(a.tanggalDaftar))).filter(Boolean))].sort();
+      const sum = list => list.reduce((n, t) => n + (Number(t.nominal) || 0), 0);
+      const komp = {};
+      trx.filter(t => t.tipeArus === 'Keluar').forEach(t => {
+        const k = t.kategoriPengeluaran || 'Lainnya'; komp[k] = (komp[k] || 0) + (Number(t.nominal) || 0);
+      });
+      return {
+        cashflowSeries: months.map(m => ({ bulan: m, masuk: sum(trx.filter(t => bln(t.tanggal) === m && t.tipeArus === 'Masuk')), keluar: sum(trx.filter(t => bln(t.tanggal) === m && t.tipeArus === 'Keluar')) })),
+        expenseComposition: Object.entries(komp).map(([kategori, nominal]) => ({ kategori, nominal })),
+        growthSeries: months.map(m => ({ bulan: m, anggotaBaru: ang.filter(a => bln(a.tanggalDaftar) === m).length, totalAnggotaKumulatif: ang.filter(a => bln(a.tanggalDaftar) && bln(a.tanggalDaftar) <= m).length, jumlahTransaksi: trx.filter(t => bln(t.tanggal) === m).length }))
+      };
+    }
+
     function renderAllCharts(summary) {
+      summary = Object.assign({}, summary, hitungGrafik());
       if (typeof Chart === 'undefined') return;
       const isDark = document.documentElement.classList.contains('dark');
       const textColor = isDark ? '#cfc7be' : '#cfc7be';
@@ -2670,6 +2717,7 @@
           document.getElementById('anggotaNamaInput').value = found.nama;
           document.getElementById('anggotaHpInput').value = found.noHp;
           document.getElementById('anggotaStatusInput').value = found.status || 'Aktif';
+          document.getElementById('anggotaStopInput').checked = stopList().includes(bcNormalizePhone(found.noHp));
           document.getElementById('anggotaAlamatInput').value = found.alamat;
           document.getElementById('anggotaSaldoInput').value = found.saldoDeposit || 0;
           document.getElementById('anggotaTanggalInput').value = found.tanggalDaftar || getTodayIso();
@@ -2694,6 +2742,7 @@
         tanggalDaftar: document.getElementById('anggotaTanggalInput').value
       };
 
+      setStop(payload.noHp, document.getElementById('anggotaStopInput').checked);
       const res = await runServer('saveAnggota', payload);
       if (res && res.success) {
         closeModal('anggotaModal');
@@ -2842,6 +2891,7 @@
         closeModal('transaksiModal');
         showToast(res.message);
         await refreshAllData();
+        tawarkanBukti(payload.anggotaId, 'Transaksi', payload.nominal, payload.tanggal);
       } else {
         showToast((res && res.message) || 'Gagal menyimpan transaksi.', 'error');
       }
@@ -3038,6 +3088,7 @@
         document.getElementById('mutasiKeteranganInput').value = '';
         showToast(res.message);
         await refreshAllData();
+        tawarkanBukti(payload.anggotaId, payload.jenisMutasi + ' saldo', payload.nominal, payload.tanggal);
       } else {
         showToast((res && res.message) || 'Gagal memproses mutasi saldo.', 'error');
       }
@@ -3265,7 +3316,7 @@
       return (APP_STATE.anggota || [])
         .filter(a => String(a.status).toLowerCase() === 'aktif')
         .map(a => ({ id: a.id, nama: a.nama, phone: bcNormalizePhone(a.noHp) }))
-        .filter(r => r.phone);
+        .filter(r => r.phone && !stopList().includes(r.phone));
     }
 
     function bcFirstName(nama) {
