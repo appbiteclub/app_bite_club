@@ -4217,5 +4217,62 @@
     mark();
   })();
   </script>
+  <style>
+    .gpick .gbrush { width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; background: var(--ac2); color: #fff; }
+    .gpick:not(.open) > .gdot, .gpick > span { display: none; }
+    .gpick { padding: 4px; justify-content: center; }
+    .sb-pick .gpick, #mainApp .gpick { width: auto !important; align-self: center; }
+
+    /* Chatbot bergaya WhatsApp iOS, warna solid */
+    #aiFab { background: #21c063 !important; color: #0b141a !important; border-radius: 50% !important; }
+    #aiPanel { background: #0b141a !important; border: 1px solid #2a2a2c !important; border-radius: 34px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; }
+    #aiPanel .ai-head { background: #161717 !important; padding: 12px 14px; }
+    #aiPanel .ai-head > div { display: grid; grid-template-columns: 40px 1fr; column-gap: 10px; }
+    #aiPanel .ai-head > div::before { content: "BC"; grid-row: span 2; width: 40px; height: 40px; border-radius: 50%; background: #21c063; color: #0b141a; display: grid; place-items: center; font-weight: 700; }
+    #aiPanel .ai-x { border-radius: 50%; background: #2a2a2c; }
+    #aiMsgs { background-color: #0b141a; background-image: radial-gradient(#1b252c 1.5px, transparent 1.5px); background-size: 22px 22px; gap: 6px; }
+    #aiPanel .ai-msg { border: 0 !important; border-radius: 20px; color: #fff !important; font-size: 14px; }
+    #aiPanel .ai-msg.bot { background: #242626 !important; border-bottom-left-radius: 6px; }
+    #aiPanel .ai-msg.user { background: #144d37 !important; border-bottom-right-radius: 6px; }
+    #aiPanel .ai-msg::after { content: attr(data-t); display: block; text-align: right; font-size: 10px; opacity: .6; }
+    #aiChips { background: #0b141a; padding-top: 8px; }
+    #aiPanel .ai-chip { background: #242626; border: 0; color: #21c063; }
+    #aiForm { background: #0b141a; border-top: 0 !important; }
+    #aiPanel #aiInput { background: #242626 !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: none; }
+    #aiPanel #aiSend { width: 42px; height: 42px; border-radius: 50%; background: #21c063 !important; color: #0b141a; box-shadow: none !important; }
+    #aiPanel .ai-dots i { background: #21c063; }
+  </style>
+  <script>
+  (function () {
+    document.querySelectorAll('.gpick').forEach(function (g) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'gbrush'; b.title = 'Ganti warna tema';
+      b.setAttribute('aria-label', 'Ganti warna tema'); b.setAttribute('aria-expanded', 'false');
+      b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 3 10 13M9 14c-3 0-3 3-3 4-1 1-2 2-3 2 5 2 9 0 9-3 0-2-1-3-3-3z"/></svg>';
+      g.prepend(b);
+      b.onclick = function () { b.setAttribute('aria-expanded', String(g.classList.toggle('open'))); };
+      g.addEventListener('click', function (e) { if (e.target.closest('.gdot')) { g.classList.remove('open'); b.setAttribute('aria-expanded', 'false'); } });
+    });
+    var box = document.getElementById('aiMsgs');
+    if (box) new MutationObserver(function () {
+      box.querySelectorAll('.ai-msg:not([data-t])').forEach(function (m) { m.dataset.t = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }); });
+    }).observe(box, { childList: true });
+  })();
+  </script>
+  <style>
+    /* Chatbot mengikuti warna tema, gelembung kaca bening */
+    #aiFab, #aiPanel #aiSend { background: var(--ac) !important; color: var(--bg-base) !important; }
+    #aiPanel, #aiChips, #aiForm { background: var(--bg-base) !important; }
+    #aiChips, #aiForm { background: transparent !important; }
+    #aiPanel .ai-head { background: color-mix(in srgb, var(--ac2) 45%, var(--bg-base)) !important; }
+    #aiPanel .ai-head > div::before { background: var(--ac); color: var(--bg-base); }
+    #aiMsgs { background: radial-gradient(circle at 10% 15%, color-mix(in srgb, var(--o1) 55%, transparent), transparent 45%), radial-gradient(circle at 95% 60%, color-mix(in srgb, var(--o3) 45%, transparent), transparent 50%), radial-gradient(circle at 20% 100%, color-mix(in srgb, var(--o2) 60%, transparent), transparent 50%), var(--bg-base); }
+    #aiPanel .ai-msg.bot, #aiPanel .ai-msg.user { border: 1px solid rgba(255,255,255,.28) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px -10px rgba(0,0,0,.6); -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%); }
+    #aiPanel .ai-msg.bot { background: rgba(255,255,255,.09) !important; }
+    #aiPanel .ai-msg.user { background: color-mix(in srgb, var(--ac) 32%, transparent) !important; }
+    #aiPanel .ai-chip { color: var(--ac); background: color-mix(in srgb, var(--ac2) 22%, var(--bg-base)); }
+    #aiPanel #aiInput { background: color-mix(in srgb, #fff 10%, var(--bg-base)) !important; }
+    #aiPanel .ai-dots i { background: var(--ac); }
+  </style>
 </body>
 </html>
