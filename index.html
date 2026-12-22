@@ -448,7 +448,11 @@ body:has(#admin:not([hidden])) header nav{display:none}
 header #atab .btn{flex:none;margin:0;padding:11px 14px;text-align:left;border:0;border-radius:12px;background:transparent;color:var(--ink);box-shadow:none;font-size:14px;font-weight:600}
 header #atab .btn[aria-pressed="true"]{background:#ffffffd0;box-shadow:0 3px 12px #0001}
 @media(max-width:800px){header #atab{flex-direction:row;width:100%;overflow-x:auto}}
-.af{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px;align-items:end;margin:12px 0}.af button{margin-bottom:12px}.bar2{height:10px;border-radius:9px;background:var(--pink)}</style>
+.af{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px;align-items:end;margin:12px 0}.af button{margin-bottom:12px}.ul{margin:12px 0}.ul-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}.ul-grid .ul{margin:0}
+.ul-atas{display:flex;gap:16px;align-items:center;margin-top:8px}.ul-skor{text-align:center}.ul-skor strong{font-size:44px;line-height:1.1;font-weight:500}.ul-skor small{display:block}
+.ul-bintang{position:relative;white-space:nowrap;color:#c4c4cf;font-size:17px}.ul-bintang span{position:absolute;left:0;top:0;overflow:hidden;color:#fbbc04}
+.ul-bar{flex:1;min-width:0}.ul-bar div{display:grid;grid-template-columns:26px 1fr 30px;gap:8px;align-items:center;font-size:12px}.ul-bar i{display:block;height:8px;border-radius:8px;background:#00000014;font-style:normal}.ul-bar i i{background:#fbbc04}
+.bar2{height:10px;border-radius:9px;background:var(--pink)}</style>
 <script>
 (()=>{
 db.anggota=db.anggota||[];db.kas=db.kas||[];db.mutasi=db.mutasi||[];db.harga=db.harga||{};Object.assign(HARGA,db.harga);
@@ -502,6 +506,11 @@ Paket:()=>form('f-paket',inp('Nama treatment','nama')+inp('Harga (Rp)','harga','
 Saldo:()=>anggota().length?form('f-saldo',pilih('Anggota','nama',anggota())+pilih('Jenis','jenis',['Tambah','Kurangi'])+inp('Jumlah (Rp)','nilai','number','min="1" required'),'Simpan saldo')+tabel('Mutasi saldo',['Tanggal','Anggota','Jumlah','Saldo akhir'],db.mutasi.map(m=>[m.tanggal,m.nama,rp(m.nilai),rp(m.akhir)]).reverse()):'<p>Belum ada anggota. Tambahkan di tab Anggota.</p>',
 Laporan:()=>{const b=bulan(),max=Math.max(1,...b.map(x=>x[1][0]));return kartu(total())+b.map(([n,[m]])=>`<p>${n}: ${rp(m)}</p><div class="bar2" style="width:${m/max*100}%"></div>`).join('')+tabel('Rekap bulanan',['Bulan','Pemasukan','Pengeluaran','Selisih'],b.map(([n,[m,k]])=>[n,rp(m),rp(k),rp(m-k)]))+'<button type="button" id="csv">Unduh laporan CSV</button>'},
 Broadcast:()=>`<label>Pesan promo ({nama} diganti nama anggota)<textarea id="bc-teks" rows="4">Halo {nama}, ada promo baru di Glamora!</textarea></label>`+(db.anggota.map((a,i)=>`<p><button type="button" data-wa="${i}">Kirim ke ${esc(a.nama)}</button></p>`).join('')||'<p>Tambahkan anggota dengan nomor WhatsApp dulu.</p>'),
+Ulasan:()=>{const semua=semuaUlasan();
+const blok=(nama,u)=>{const n=u.length,r=n?u.reduce((a,p)=>a+p.ulasan.bintang,0)/n:0,h=[5,4,3,2,1].map(b=>[b,u.filter(p=>p.ulasan.bintang===b).length]),max=Math.max(1,...h.map(x=>x[1]));
+return`<div class="card ul"><b>${esc(nama)}</b><div class="ul-atas"><div class="ul-skor"><strong>${n?r.toFixed(1).replace('.',','):'-'}</strong><div class="ul-bintang" role="img" aria-label="${r.toFixed(1)} dari 5 bintang">★★★★★<span style="width:${r*20}%">★★★★★</span></div><small>(${n} ulasan)</small></div><div class="ul-bar">${h.map(([b,j])=>`<div title="${j} ulasan"><span>${b}★</span><i><i style="width:${j/max*100}%"></i></i><span>${j}</span></div>`).join('')}</div></div></div>`};
+const baru=[...semua.filter(p=>!p.contoh).reverse(),...semua.filter(p=>p.contoh)];
+return blok('Semua pesalon',semua)+'<div class="ul-grid">'+db.jasa.map(j=>blok(j.nama,semua.filter(p=>p.jasaId==j.id))).join('')+'</div>'+tabel('Komentar',['Pesalon','Dari','Bintang','Catatan'],baru.map(p=>[db.jasa.find(j=>j.id==p.jasaId)?.nama||'-',p.nama+(p.contoh?' (contoh)':''),p.ulasan.bintang,p.ulasan.catatan]))},
 Pengaturan:()=>form('f-sandi',inp('Username admin','user')+inp('Sandi lama','lama','password')+inp('Sandi baru','baru','password','minlength="6" required'),'Ganti sandi')};
 let aktif='Ringkasan';
 const isi=document.createElement('div'),nav=document.createElement('div');nav.id='atab';document.querySelector('header nav').after(nav);$('#angka').before(isi);
