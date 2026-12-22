@@ -442,5 +442,84 @@ $('#sukses-tutup').onclick=()=>$('#sukses').hidden=true;
 const warna=['#0a6cff','#d6336c','#7c3aed'];let w=0;
 $('#kuas').onclick=()=>document.documentElement.style.setProperty('--aksen',warna[w=(w+1)%3]);
 </script>
+<style>header #atab{display:none;flex-direction:column;flex-wrap:nowrap;gap:4px;margin:0;min-height:0;overflow:auto}
+body:has(#admin:not([hidden])) header #atab{display:flex}
+body:has(#admin:not([hidden])) header nav{display:none}
+header #atab .btn{flex:none;margin:0;padding:11px 14px;text-align:left;border:0;border-radius:12px;background:transparent;color:var(--ink);box-shadow:none;font-size:14px;font-weight:600}
+header #atab .btn[aria-pressed="true"]{background:#ffffffd0;box-shadow:0 3px 12px #0001}
+@media(max-width:800px){header #atab{flex-direction:row;width:100%;overflow-x:auto}}
+.af{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px;align-items:end;margin:12px 0}.af button{margin-bottom:12px}.bar2{height:10px;border-radius:9px;background:var(--pink)}</style>
+<script>
+(()=>{
+db.anggota=db.anggota||[];db.kas=db.kas||[];db.mutasi=db.mutasi||[];db.harga=db.harga||{};Object.assign(HARGA,db.harga);
+if(!db.isiAcak){db.isiAcak=true;
+const acakDari=a=>a[Math.random()*a.length|0],tg=n=>new Date(Date.now()+n*864e5).toLocaleDateString('en-CA');
+[['Dayat','082333037967','Jl. Melati No. 12, Bekasi',450000,'2026-10-01'],['Trisda','085726318917','Jl. Kenanga Blok C4, Tambun',720000,'2026-10-05'],['Renjani','081325371657','Jl. Anggrek No. 21, Cibitung',275000,'2026-12-20'],['Pasha','082221214116','Perum Griya Asri Blok D3, Tambun',615000,'2026-12-20'],['Ade Lia','087839586381','Perum Harapan Indah, Bekasi',250000,'2026-11-10'],['Thiya','085837644625','Jl. Mawar No. 7, Bekasi',380000,'2026-12-20']].forEach(([nama,telp,alamat,v,tanggal])=>{
+if(!db.anggota.some(a=>a.nama===nama))db.anggota.push({nama,telp,alamat});
+if(!db.mutasi.some(m=>m.nama===nama))db.mutasi.push({tanggal,nama,nilai:v,akhir:v})});
+db.kas.push({tanggal:'2026-10-05',ket:'Bite Bulanan Club (Dayat)',nilai:550000},{tanggal:'2026-10-12',ket:'Belanja Bahan',nilai:-280000},{tanggal:'2026-11-10',ket:'Bite Harian Signature (Ade Lia)',nilai:250000});
+const tr=['Potong','Creambath','Keramas'];
+['Sari','Maya','Lestari','Wulan','Citra','Anisa','Dinda','Ratna','Rina','Rina'].forEach((nama,i)=>{const j=acakDari(db.jasa),t=acakDari(tr),lewat=i<5;
+db.pesanan.push({id:Date.now()+i,nama,alamat:'Jl. '+acakDari(['Melati','Kenanga','Mawar','Anggrek'])+' No. '+(i+1),jasaId:j.id,jasa:j.nama,treatment:t,varian:t==='Creambath'?acakDari(['Coklat','Stroberi','Melon','Kiwi']):'',jam:acakDari(['09:00','11:00','14:00','16:00']),tanggal:tg(lewat?-i-1:i-4),total:HARGA[t],bayar:acakDari(['QRIS','E-wallet','Transfer bank']),dikirim:lewat,selesai:lewat,ulasan:lewat?{bintang:4+(i%2),catatan:acakDari(['Rapi dan ramah.','Datang tepat waktu.','Hasilnya memuaskan.'])}:null})});
+db.jasa.forEach((j,i)=>{j.telp=j.telp||'0800-0000-10'+i;j.jk=j.jk||(j.nama==='Trisda'?'Perempuan':'Laki-laki');j.alamat=j.alamat||'Jl. Contoh Pesalon No. '+(i+1)});
+['Salon Supply Bekasi','Toko Cantik Tambun','Alat Salon Cibitung'].forEach((nama,i)=>db.daftarToko.push({nama,alamat:'Jl. Contoh Toko No. '+(i+1),telp:'0800-0000-20'+i}));
+save()}
+if(!db.isiGrafik){db.isiGrafik=true;
+db.kas.forEach(k=>{if(k.ket==='Belanja Bahan')k.kat='Bahan Baku';if(k.ket==='Bite Bulanan Club (Dayat)'){k.porsi=25;k.gram=8750}if(k.ket==='Bite Harian Signature (Ade Lia)'){k.porsi=10;k.gram=3500}});
+db.kas.push({tanggal:'2026-12-10',ket:'Kurir & Operasional',nilai:-195000,kat:'Operasional & Kurir'});save()}
+let charts=[];
+function grafik(){if(!window.Chart){if(!$('#cjs')){const c=document.createElement('script');c.id='cjs';c.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js';c.onload=()=>{if(aktif==='Ringkasan')grafik()};c.onerror=()=>{c.remove();toast('Grafik butuh koneksi internet.')};document.head.append(c)}return}
+charts.forEach(c=>c.destroy());if(!$('#g-kas'))return;
+const b=bulan().sort(),awal={};[...db.mutasi,...db.pesanan].forEach(x=>{if(!awal[x.nama]||x.tanggal<awal[x.nama])awal[x.nama]=x.tanggal});
+const bl=b.map(x=>x[0]),kat={};db.kas.filter(k=>k.nilai<0).forEach(k=>{const n=k.kat||'Lainnya';kat[n]=(kat[n]||0)-k.nilai});
+const buat=(id,type,data,scales)=>new Chart($(id),{type,data,options:{maintainAspectRatio:false,scales}});
+charts=[buat('#g-kas','bar',{labels:bl,datasets:[{label:'Kas masuk',data:b.map(x=>x[1][0]),backgroundColor:'#22a45d'},{label:'Kas keluar',data:b.map(x=>x[1][1]),backgroundColor:'#6b6b80'}]}),
+buat('#g-keluar','doughnut',{labels:Object.keys(kat),datasets:[{data:Object.values(kat),backgroundColor:['#e8825c','#0a6cff','#8b5cf6','#d6336c']}]}),
+buat('#g-tumbuh','line',{labels:bl,datasets:[{label:'Akumulasi anggota',data:bl.map(m=>Object.values(awal).filter(t=>t.slice(0,7)<=m).length),borderColor:'#e8825c',yAxisID:'y'},{label:'Jumlah transaksi',data:bl.map(m=>trx().filter(x=>x.tanggal.startsWith(m)).length),borderColor:'#22a45d',yAxisID:'y1'}]},{y:{beginAtZero:true},y1:{position:'right',beginAtZero:true,grid:{display:false}}})]}
+const favorit=()=>{const c={};db.pesanan.forEach(p=>c[p.treatment]=(c[p.treatment]||0)+1);const[n,j]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0]||['-',0];return`${esc(n)}<br><small>${j} dari ${db.pesanan.length} pesanan</small>`};
+const panel=(judul,id)=>`<div class="card"><b>${judul}</b><div style="position:relative;height:260px"><canvas id="${id}" aria-label="${judul}" role="img"></canvas></div></div>`;
+if(!db.temaSalon){db.temaSalon=true;
+const nama={'Bite Bulanan Club (Dayat)':'Paket perawatan bulanan (Dayat)','Bite Harian Signature (Ade Lia)':'Perawatan harian (Ade Lia)','Belanja Bahan':'Belanja produk salon','Kurir & Operasional':'Kurir alat & operasional'};
+db.kas.forEach(k=>{k.ket=nama[k.ket]||k.ket;if(k.kat==='Bahan Baku')k.kat='Produk salon';delete k.porsi;delete k.gram});save()}
+const opsi=()=>{const s=$('#pelanggan-f').treatment,v=s.value;s.innerHTML=Object.keys(HARGA).map(t=>`<option>${esc(t)}</option>`).join('');if(v in HARGA)s.value=v};opsi();
+const hari=()=>new Date().toLocaleDateString('en-CA');
+const kartu=a=>`<div class="grid">${a.map(([x,y])=>`<div class="card">${x}<br><b>${y}</b></div>`).join('')}</div>`;
+const form=(id,isi,tombol)=>`<form class="af" id="${id}">${isi}<button>${tombol}</button></form>`;
+const inp=(label,name,type='text',extra='required')=>`<label>${label}<input name="${name}" type="${type}" ${extra}></label>`;
+const pilih=(label,name,list)=>`<label>${label}<select name="${name}">${list.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>`;
+const anggota=()=>[...new Set([...db.anggota.map(a=>a.nama),...db.pesanan.map(p=>p.nama)])];
+const saldo=n=>db.mutasi.filter(m=>m.nama===n).reduce((a,m)=>a+m.nilai,0);
+const trx=()=>[...db.pesanan.map(p=>({tanggal:p.tanggal,ket:'Pesanan '+p.treatment+' ('+p.nama+')',nilai:p.total})),...db.kas].sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+const total=()=>{const t=trx(),m=t.reduce((a,x)=>a+Math.max(x.nilai,0),0),k=t.reduce((a,x)=>a-Math.min(x.nilai,0),0);return[['Pemasukan',rp(m)],['Pengeluaran',rp(k)],['Selisih',rp(m-k)]]};
+const bulan=()=>{const r={};trx().forEach(x=>{const b=r[x.tanggal.slice(0,7)]||(r[x.tanggal.slice(0,7)]=[0,0]);b[x.nilai<0?1:0]+=Math.abs(x.nilai)});return Object.entries(r)};
+const lama=R.admin;
+const HAL={
+Ringkasan:()=>{const t=total(),dep=db.mutasi.reduce((a,m)=>a+m.nilai,0);
+return kartu([['Total anggota',anggota().length],['Treatment terfavorit',favorit()],['Transaksi',`${trx().length}<br><small>Masuk ${t[0][1]}, keluar ${t[1][1]}</small>`],['Saldo kas',`${t[2][1]}<br><small>Deposit anggota: ${rp(dep)}</small>`]])+'<div style="display:grid;gap:14px;margin:14px 0">'+panel('Arus kas masuk vs keluar','g-kas')+panel('Komposisi pengeluaran','g-keluar')+panel('Pertumbuhan anggota dan transaksi','g-tumbuh')+'</div>'},
+Anggota:()=>form('f-anggota',inp('Nama','nama')+inp('No. WhatsApp','telp','tel')+inp('Alamat','alamat','text',''),'Simpan anggota')+tabel('Anggota',['Nama','WhatsApp','Alamat','Pesanan','Saldo'],anggota().map(n=>{const a=db.anggota.find(a=>a.nama===n)||{};return[n,a.telp||'-',a.alamat||'-',db.pesanan.filter(p=>p.nama===n).length,rp(saldo(n))]})),
+Transaksi:()=>form('f-kas',inp('Tanggal','tanggal','date',`value="${hari()}" required`)+pilih('Jenis','jenis',['Pengeluaran','Pemasukan'])+inp('Keterangan','ket')+pilih('Kategori pengeluaran','kat',['Produk salon','Operasional & Kurir','Lainnya'])+inp('Jumlah (Rp)','nilai','number','min="1" required'),'Catat transaksi')+tabel('Transaksi',['Tanggal','Keterangan','Jumlah'],trx().map(x=>[x.tanggal,x.ket,rp(x.nilai)])),
+Paket:()=>form('f-paket',inp('Nama treatment','nama')+inp('Harga (Rp)','harga','number','min="1000" required'),'Simpan harga')+tabel('Treatment',['Nama','Harga'],Object.entries(HARGA).map(([n,h])=>[n,rp(h)])),
+Saldo:()=>anggota().length?form('f-saldo',pilih('Anggota','nama',anggota())+pilih('Jenis','jenis',['Tambah','Kurangi'])+inp('Jumlah (Rp)','nilai','number','min="1" required'),'Simpan saldo')+tabel('Mutasi saldo',['Tanggal','Anggota','Jumlah','Saldo akhir'],db.mutasi.map(m=>[m.tanggal,m.nama,rp(m.nilai),rp(m.akhir)]).reverse()):'<p>Belum ada anggota. Tambahkan di tab Anggota.</p>',
+Laporan:()=>{const b=bulan(),max=Math.max(1,...b.map(x=>x[1][0]));return kartu(total())+b.map(([n,[m]])=>`<p>${n}: ${rp(m)}</p><div class="bar2" style="width:${m/max*100}%"></div>`).join('')+tabel('Rekap bulanan',['Bulan','Pemasukan','Pengeluaran','Selisih'],b.map(([n,[m,k]])=>[n,rp(m),rp(k),rp(m-k)]))+'<button type="button" id="csv">Unduh laporan CSV</button>'},
+Broadcast:()=>`<label>Pesan promo ({nama} diganti nama anggota)<textarea id="bc-teks" rows="4">Halo {nama}, ada promo baru di Glamora!</textarea></label>`+(db.anggota.map((a,i)=>`<p><button type="button" data-wa="${i}">Kirim ke ${esc(a.nama)}</button></p>`).join('')||'<p>Tambahkan anggota dengan nomor WhatsApp dulu.</p>'),
+Pengaturan:()=>form('f-sandi',inp('Username admin','user')+inp('Sandi lama','lama','password')+inp('Sandi baru','baru','password','minlength="6" required'),'Ganti sandi')};
+let aktif='Ringkasan';
+const isi=document.createElement('div'),nav=document.createElement('div');nav.id='atab';document.querySelector('header nav').after(nav);$('#angka').before(isi);
+function gambar(){nav.innerHTML=Object.keys(HAL).map(k=>`<button type="button" class="btn${k===aktif?'':' alt'}" data-tab="${k}" aria-pressed="${k===aktif}">${k}</button>`).join('');
+const r=aktif==='Ringkasan';$('#angka').hidden=$('#semua').hidden=!r;isi.innerHTML=HAL[aktif]();if(r)grafik()}
+R.admin=()=>{lama();gambar()};
+nav.onclick=e=>{const k=e.target.dataset.tab;if(k){aktif=k;R.admin()}};
+isi.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));for(const k in d)d[k]=d[k].trim();const n=+d.nilai;
+if(f.id==='f-anggota'){const i=db.anggota.findIndex(a=>a.nama===d.nama);i<0?db.anggota.push(d):db.anggota[i]=d}
+if(f.id==='f-kas')db.kas.push({tanggal:d.tanggal,ket:d.ket,nilai:d.jenis==='Pengeluaran'?-n:n,kat:d.kat});
+if(f.id==='f-paket'){HARGA[d.nama]=db.harga[d.nama]=+d.harga;opsi()}
+if(f.id==='f-saldo'){const v=d.jenis==='Kurangi'?-n:n,akhir=saldo(d.nama)+v;if(akhir<0)return toast('Saldo tidak cukup.');db.mutasi.push({tanggal:hari(),nama:d.nama,nilai:v,akhir})}
+if(f.id==='f-sandi'){const k='admin:'+d.user.toLowerCase(),lamaH=await acak(k+':'+f.lama.value);if(akun[k]!==lamaH)return toast('Username atau sandi lama salah.');akun[k]=await acak(k+':'+f.baru.value);try{localStorage.setItem('glamora-akun',JSON.stringify(akun))}catch(x){return toast('Sandi tidak bisa disimpan.')}f.reset();return toast('Sandi diganti.')}
+if(save()){toast('Tersimpan.');R.admin()}};
+isi.onclick=e=>{const w=e.target.dataset.wa;if(w!==undefined){const a=db.anggota[w];window.open('https://wa.me/'+a.telp.replace(/\D/g,'').replace(/^0/,'62')+'?text='+encodeURIComponent($('#bc-teks').value.replaceAll('{nama}',a.nama)),'_blank')}
+if(e.target.id==='csv'){const q=v=>'"'+String(v).replace(/^[=+@]/,"'$&").replace(/"/g,'""')+'"',l=document.createElement('a');l.href=URL.createObjectURL(new Blob(['\ufeff'+[['Tanggal','Keterangan','Jumlah'],...trx().map(x=>[x.tanggal,x.ket,x.nilai])].map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));l.download='laporan-glamora.csv';l.click()}};
+if(peran)route();notif();
+})();
+</script>
 </body>
 </html>
