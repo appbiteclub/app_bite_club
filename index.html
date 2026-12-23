@@ -339,7 +339,10 @@ if(!db.daftarToko.length)db.daftarToko.push({nama:'Toko Glamora (contoh)',alamat
 try{localStorage.setItem('glamora',JSON.stringify(db))}catch(e){}}
 const status=p=>p.selesai?'Selesai':p.dikirim?'Alat sudah diantar, menunggu penata':'Dibayar, menunggu alat diantar';
 const semuaUlasan=()=>[...db.pesanan.filter(p=>p.ulasan),...CONTOH.map(c=>({...c,contoh:true}))];
-function rating(_,id){const u=semuaUlasan().filter(p=>p.jasaId==id);return u.length?'★ '+(u.reduce((a,p)=>a+p.ulasan.bintang,0)/u.length).toFixed(1).replace('.',','):'belum ada ulasan'}
+// Rating contoh untuk peragaan. Ubah ke false agar dihitung dari ulasan.
+const RATING_CONTOH=false;
+const NILAI={'Dayat':'4,9','Pasha':'5,0','Trisda':'4,9','Renjani':'5,0','Ade Lia':'4,9','Thiya':'5,0'};
+function rating(_,id){if(RATING_CONTOH){const v=NILAI[db.jasa.find(j=>j.id==id)?.nama];if(v)return'★ '+v+' (contoh)'}const u=semuaUlasan().filter(p=>p.jasaId==id);return u.length?'★ '+(u.reduce((a,p)=>a+p.ulasan.bintang,0)/u.length).toFixed(1).replace('.',','):'belum ada ulasan'}
 // Perkecil foto agar muat di penyimpanan browser
 function foto(file){return new Promise(ok=>{if(!file)return ok('');const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,400/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>ok('');i.src=URL.createObjectURL(file)})}
 const R={};
@@ -349,7 +352,7 @@ return`<div class="card ul"><b>${esc(nama)}</b><div class="ul-atas"><div class="
 (()=>{
 const ikon={Potong:'✂️',Creambath:'🥥',Keramas:'🫧'};
 $('#chips').innerHTML=JAM.map(j=>`<a href="#pelanggan">${j}</a>`).join('');
-R.beranda=()=>{$('#ulasan').innerHTML=semuaUlasan().map(p=>`<div class="card"><b>${esc(p.nama)}</b><br>${'★'.repeat(p.ulasan.bintang)}<p>${esc(p.ulasan.catatan)}</p><small>Untuk ${esc(db.jasa.find(j=>j.id==p.jasaId)?.nama)}${p.contoh?' · contoh':''}</small></div>`).join('');$('#beranda-harga').innerHTML=Object.entries(HARGA).map(([n,h])=>`<a class="card" href="#pelanggan"><b>${esc(n)}</b><br><small>${esc(ketLayanan(n))}</small><br><b>${rp(h)}</b></a>`).join('');
+R.beranda=()=>{$('#ulasan').innerHTML=semuaUlasan().slice(0,6).map(p=>`<div class="card"><b>${esc(p.nama)}</b><br>${'★'.repeat(p.ulasan.bintang)}<p>${esc(p.ulasan.catatan)}</p><small>Untuk ${esc(db.jasa.find(j=>j.id==p.jasaId)?.nama)}${p.contoh?' · contoh':''}</small></div>`).join('');$('#beranda-harga').innerHTML=Object.entries(HARGA).map(([n,h])=>`<a class="card" href="#pelanggan"><b>${esc(n)}</b><br><small>${esc(ketLayanan(n))}</small><br><b>${rp(h)}</b></a>`).join('');
 $('#tim').innerHTML=db.jasa.map(j=>`<div class="card">${img(j.foto)||`<i class="av">${esc(j.nama[0])}</i>`}<b>${esc(j.nama)}</b><br>${rating(j.nama,j.id)}</div>`).join('');};
 })();
 (()=>{
@@ -1018,7 +1021,7 @@ if(d.open)raf=requestAnimationFrame(langkah)}
 function buka(c){const j=db.jasa[[...tim.children].indexOf(c)];if(!j)return;
 $('#cc-nama').textContent=j.nama;$('#cc-judul').textContent=j.nama.toUpperCase();beriId();$('#cc-id').textContent='ID '+(dataAdmin(j).id||'-');
 const u=semuaUlasan().filter(p=>p.jasaId==j.id);
-$('#cc-bintang').innerHTML=u.length?window.blokUlasan(j.nama,u)+u.slice(-2).reverse().map(p=>`<div class="komen"><b>${esc(p.nama)}${p.contoh?' (contoh)':''}</b> ${'★'.repeat(p.ulasan.bintang)}<br>${esc(p.ulasan.catatan)}</div>`).join(''):'<p>★ Belum ada ulasan</p>';const x=dataAdmin(j);$('#cc-bio').textContent='Telepon: '+(x.telp||'-')+'\nAlamat: '+(x.alamat||'-');
+$('#cc-bintang').innerHTML=RATING_CONTOH&&NILAI[j.nama]?`<div class="card"><div class="nilai">${NILAI[j.nama]}</div><div class="emas">★★★★★</div><small>Rating contoh, belum dari pelanggan</small></div>`:u.length?window.blokUlasan(j.nama,u)+u.slice(-2).reverse().map(p=>`<div class="komen"><b>${esc(p.nama)}${p.contoh?' (contoh)':''}</b> ${'★'.repeat(p.ulasan.bintang)}<br>${esc(p.ulasan.catatan)}</div>`).join(''):'<p>★ Belum ada ulasan</p>';const x=dataAdmin(j);$('#cc-bio').textContent='Telepon: '+(x.telp||'-')+'\nAlamat: '+(x.alamat||'-');
 $('#cc-foto').innerHTML=img(j.foto)||esc(j.nama[0]);
 a=matchMedia('(prefers-reduced-motion:reduce)').matches?0:.3;v=0;tarik=false;lalu=performance.now();d.showModal();gambar();cancelAnimationFrame(raf);raf=requestAnimationFrame(langkah)}
 tim.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)buka(c)});
@@ -1150,5 +1153,22 @@ nav a[aria-current] svg,#stab [aria-pressed=true] svg,#atab [aria-pressed=true] 
 #cc .kartu{background:linear-gradient(145deg,#ffffff4d,#ffffff17 45%,#ffffff30);border-color:#ffffff99;box-shadow:inset 0 1px 2px #ffffffc0,0 14px 34px #0b082055;text-shadow:0 1px 3px #160b33}
 #cc #cc-id{text-shadow:none}
 </style>
+<style>#cc .nilai{font-size:44px;line-height:1.1}#cc .emas{color:#fbbc04;font-size:20px;letter-spacing:2px}#cc #cc-bintang small{display:block}</style>
+<script>
+(()=>{
+// Data ulasan contoh (demo). Jumlah bintang 4 per penata: 1 = rata-rata 4,9; 0 = rata-rata 5,0.
+const EMPAT={'Dayat':0,'Pasha':1,'Trisda':1,'Renjani':1,'Ade Lia':1,'Thiya':1};
+const KOMENTAR=['Hasilnya rapi.','Datang tepat waktu.','Ramah dan teliti.','Alatnya bersih.','Pelayanannya memuaskan.'];
+CONTOH.length=0;
+for(let i=0;i<10;i++)db.jasa.forEach(j=>{if(j.nama in EMPAT)CONTOH.push({jasaId:j.id,nama:'Pelanggan '+(i+1),ulasan:{bintang:EMPAT[j.nama]&&i===9?4:5,catatan:KOMENTAR[i%5]}})});
+// buang ulasan acak bawaan data uji agar tidak ikut terhitung
+db.pesanan.forEach(p=>{if(['Sari','Maya','Lestari','Wulan','Citra'].includes(p.nama)&&['Rapi dan ramah.','Datang tepat waktu.','Hasilnya memuaskan.'].includes(p.ulasan?.catatan))p.ulasan=null});save();
+// satu keterangan demo
+const ket=()=>{const e=document.createElement('p');e.className='demo';e.textContent='Mode demo: rating dan ulasan adalah data contoh.';return e};
+$('#tim').before(ket());$('#cc-bintang').after(ket());
+R.beranda();if(peran)route();notif();
+})();
+</script>
+<style>.demo{margin:0 0 10px;font-size:13px;opacity:.85}</style>
 </body>
 </html>
