@@ -339,7 +339,7 @@ if(!db.daftarToko.length)db.daftarToko.push({nama:'Toko Glamora (contoh)',alamat
 try{localStorage.setItem('glamora',JSON.stringify(db))}catch(e){}}
 const status=p=>p.selesai?'Selesai':p.dikirim?'Alat sudah diantar, menunggu penata':'Dibayar, menunggu alat diantar';
 const semuaUlasan=()=>[...db.pesanan.filter(p=>p.ulasan),...CONTOH.map(c=>({...c,contoh:true}))];
-function rating(_,id){return'★ 5,0';const tetap={1:'5,0',2:'5,0',3:'4,9',4:'5,0'}[id];if(tetap)return'★ '+tetap;const u=semuaUlasan().filter(p=>p.jasaId==id);return u.length?'★ '+(u.reduce((a,p)=>a+p.ulasan.bintang,0)/u.length).toFixed(1):'belum ada ulasan'}
+function rating(_,id){const u=semuaUlasan().filter(p=>p.jasaId==id);return u.length?'★ '+(u.reduce((a,p)=>a+p.ulasan.bintang,0)/u.length).toFixed(1).replace('.',','):'belum ada ulasan'}
 // Perkecil foto agar muat di penyimpanan browser
 function foto(file){return new Promise(ok=>{if(!file)return ok('');const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,400/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(i.src);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>ok('');i.src=URL.createObjectURL(file)})}
 const R={};
@@ -1008,15 +1008,17 @@ samakan();addEventListener('hashchange',samakan);
 const tandai=()=>tim.querySelectorAll('.card').forEach(c=>{c.tabIndex=0;c.setAttribute('role','button')});
 new MutationObserver(tandai).observe(tim,{childList:true});tandai();
 let a=0,v=0,tarik=false,raf,lalu;
-// sudut terjauh supaya kartu tidak keluar jendela
-const batas=()=>{const L=el.offsetHeight,h=el.offsetWidth/2,ruang=el.parentNode.clientWidth/2-14,r=Math.hypot(L,h);return L?Math.max(.08,Math.min(.9,Math.asin(Math.min(1,ruang/r))-Math.atan(h/L))):.9};
-const gambar=()=>{const m=batas();if(Math.abs(a)>m){a=Math.sign(a)*m;v*=-.4}el.style.transform=`rotate(${a}rad)`};
+// sudut terjauh supaya kartu tidak keluar jendela (positif = ke kiri, negatif = ke kanan)
+const batas=()=>{const w=el.parentNode,r=w.getBoundingClientRect(),k=d.getBoundingClientRect(),z=r.width/w.offsetWidth||1,L=el.offsetHeight,h=el.offsetWidth/2,R=Math.hypot(L,h);
+const sudutMaks=ruang=>L?Math.max(.06,Math.min(.9,Math.asin(Math.min(1,(ruang/z-14)/R))-Math.atan(h/L))):.9,x=r.left+r.width/2;return[sudutMaks(x-k.left),sudutMaks(k.right-x)]};
+const gambar=()=>{const[kiri,kanan]=batas();if(a>kiri){a=kiri;v*=-.4}else if(a<-kanan){a=-kanan;v*=-.4}el.style.transform=`rotate(${a}rad)`};
 function langkah(t){const h=Math.min((t-lalu)/1000||0,.03);lalu=t;
 if(!tarik){v+=(-18*Math.sin(a)-1.1*v)*h;a+=v*h;gambar()}
 if(d.open)raf=requestAnimationFrame(langkah)}
 function buka(c){const j=db.jasa[[...tim.children].indexOf(c)];if(!j)return;
 $('#cc-nama').textContent=j.nama;$('#cc-judul').textContent=j.nama.toUpperCase();beriId();$('#cc-id').textContent='ID '+(dataAdmin(j).id||'-');
-$('#cc-bintang').textContent=rating(j.nama,j.id);const x=dataAdmin(j);$('#cc-bio').textContent='Telepon: '+(x.telp||'-')+'\nAlamat: '+(x.alamat||'-');
+const u=semuaUlasan().filter(p=>p.jasaId==j.id);
+$('#cc-bintang').innerHTML=u.length?window.blokUlasan(j.nama,u)+u.slice(-2).reverse().map(p=>`<div class="komen"><b>${esc(p.nama)}${p.contoh?' (contoh)':''}</b> ${'★'.repeat(p.ulasan.bintang)}<br>${esc(p.ulasan.catatan)}</div>`).join(''):'<p>★ Belum ada ulasan</p>';const x=dataAdmin(j);$('#cc-bio').textContent='Telepon: '+(x.telp||'-')+'\nAlamat: '+(x.alamat||'-');
 $('#cc-foto').innerHTML=img(j.foto)||esc(j.nama[0]);
 a=matchMedia('(prefers-reduced-motion:reduce)').matches?0:.3;v=0;tarik=false;lalu=performance.now();d.showModal();gambar();cancelAnimationFrame(raf);raf=requestAnimationFrame(langkah)}
 tim.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)buka(c)});
@@ -1124,13 +1126,17 @@ nav a[aria-current] svg,#stab [aria-pressed=true] svg,#atab [aria-pressed=true] 
 #tim .card::after{margin-top:12px;padding:6px 18px;border-radius:10px;background:#ffffffb0;border:1px solid #fff;color:#2b1b52;font-size:13px;font-weight:600;text-decoration:none}
 </style>
 <style>
-/* cocard: info di atas, kartu di tengah dan tidak terpotong */
-#cc{overflow-x:hidden}
-#cc .isi{grid-template-columns:minmax(0,1fr);gap:8px;text-align:center}
-#cc p{margin:8px 0}
-#cc .gantung{height:450px;overflow:visible}
-@media(max-height:760px){#cc .gantung{zoom:.85}}
-@media(max-width:600px){#cc{padding:16px}#cc .gantung{zoom:.75}}
+/* cocard: info dan rating di kiri, kartu di kanan */
+#cc{width:min(820px,94vw);overflow-x:hidden}
+#cc .isi{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;text-align:left}
+#cc .gantung{height:450px;overflow:visible;position:relative;z-index:1}
+#cc #cc-bintang .card{margin:12px 0 8px;padding:12px 14px;border-radius:16px;text-align:left;background:#ffffff1f;border:1px solid #ffffff66;box-shadow:none;color:#fff;backdrop-filter:none}
+#cc #cc-bintang .card>b{display:none}
+#cc #cc-bintang .ul-atas{margin:0}
+#cc #cc-bintang .ul-bar i{background:#ffffff33}#cc #cc-bintang .ul-bar i i{background:#fbbc04}
+#cc #cc-bintang .komen{margin:0 0 6px;font-size:13px;line-height:1.45}
+@media(max-height:760px){#cc .gantung{zoom:.9}}
+@media(max-width:600px){#cc{padding:16px}#cc .isi{grid-template-columns:minmax(0,1fr)}#cc .gantung{zoom:.75}}
 </style>
 <style>#cc-id{padding:3px 8px;border-radius:6px;background:#fff;color:#161519;font-size:13px;letter-spacing:.04em}</style>
 <script>beriId()</script>
