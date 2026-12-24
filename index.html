@@ -1286,5 +1286,14 @@ addEventListener('storage',cek);setInterval(cek,1500);cek();
 .card.duo>div+div{border-left:1px solid #ffffffa0;padding-left:24px}
 @media(max-width:700px){.card.duo{grid-template-columns:1fr}.card.duo>div+div{border-left:0;padding-left:0}}
 </style>
+<style>
+/* HP: tampilan diperkecil agar isi yang terlihat lebih banyak */
+@media(max-width:600px){
+body>header,body>main{zoom:.78}
+body>main .card{margin-bottom:0;padding:14px}
+body>main h1{margin:8px 0}
+#pesanan-baru{zoom:.85}
+}
+</style>
 </body>
 </html>
